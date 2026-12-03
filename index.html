@@ -1,4 +1,9 @@
 <!DOCTYPE html>
+<!--
+ index.html — Aevitas Coach Portal
+ Updated 1Dec2026: PT & Hours tab, duplicate warning on add/edit,
+ On-Ramp spelling fix, safe edit/delete, My Week tab init fix
+-->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -11,12 +16,12 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 .nav { background: white; border-bottom: 0.5px solid #e0e0e0;
        padding: 0 16px; display: flex; align-items: center;
        justify-content: space-between; height: 52px;
-       position: sticky; top: 0; z-index: 100; }
-.nav-title { font-size: 16px; font-weight: 600; color: #4a86e8; }
-.nav-tabs { display: flex; gap: 4px; }
+       position: sticky; top: 0; z-index: 100; gap: 10px; }
+.nav-title { font-size: 16px; font-weight: 600; color: #4a86e8; white-space: nowrap; }
+.nav-tabs { display: flex; gap: 4px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .nav-tab { padding: 6px 14px; border-radius: 6px; border: none;
            background: transparent; cursor: pointer; font-size: 13px;
-           color: #666; font-weight: 500; transition: all 0.15s; }
+           color: #666; font-weight: 500; transition: all 0.15s; white-space: nowrap; }
 .nav-tab:hover { background: #f0f0f0; color: #333; }
 .nav-tab.active { background: #4a86e8; color: white; }
 .page { display: none; padding: 12px; }
@@ -57,6 +62,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 .head-loc.gd { background: #E6F1FB; color: #185FA5; }
 .head-loc.rl { background: #E1F5EE; color: #0F6E56; }
 .head-loc.ftp { background: #FFF0E6; color: #B34700; }
+.head-loc.none { background: #f0f0f0; color: #888; }
 .cal-outer { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .cal-row, .cal-head { align-items: stretch; }
 .chip { word-break: break-word; }
@@ -80,6 +86,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 .sp-chip   { background: #FAECE7; color: #993C1D; }
 .or-chip { background: #FFF9E6; color: #856404; border: 1px solid #FFD700; }
 .pt-chip { background: #FCE8F3; color: #8C1A5A; border: 1px solid #F0A8D4; }
+.oh-chip { background: #F1EFE8; color: #5F5E5A; border: 1px solid #D3D1C7; }
 .open-chip { background: #FCEBEB; color: #A32D2D; border: 1px solid #F09595; }
 .swap-chip { outline: 1.5px solid #EF9F27; }
 .edit-sel  { width: 100%; font-size: 9px; border: none; background: transparent;
@@ -161,12 +168,38 @@ select, input { width: 100%; padding: 9px 11px; border: 0.5px solid #ddd;
 .loading { text-align: center; padding: 40px; color: #888; font-size: 14px; }
 .hint { font-size: 11px; color: #aaa; margin-top: 6px; }
 
+/* ── PT & Hours tab ── */
+.ph-sec-hdr { display: flex; justify-content: space-between; align-items: baseline;
+              margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+.ph-sec-title { font-size: 15px; font-weight: 600; }
+.ph-sec-sub { font-size: 12px; color: #888; }
+.ph-empty { color: #aaa; font-size: 13px; padding: 8px 2px; }
+.ph-day { margin-bottom: 8px; }
+.ph-day-hdr { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase;
+              letter-spacing: 0.04em; padding: 8px 2px 4px; border-bottom: 0.5px solid #eee; }
+.ph-day-hdr.today { color: #4a86e8; }
+.ph-row { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          padding: 7px 2px; border-bottom: 0.5px solid #f3f3f3; flex-wrap: wrap; }
+.ph-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+           font-size: 12px; min-width: 0; }
+.ph-time { color: #888; min-width: 58px; font-size: 11px; }
+.ph-type { border-radius: 5px; padding: 2px 7px; font-size: 11px; font-weight: 500; }
+.ph-coach { font-weight: 600; }
+.ph-hours { font-weight: 600; color: #4a86e8; }
+.ph-notes { font-style: italic; color: #888; font-size: 11px; }
+.ph-edit { background: #f8faff; border: 1px solid #c5d8fb; border-radius: 8px;
+           padding: 10px; margin: 6px 0; }
+.ph-edit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.ph-edit-grid label { font-size: 11px; color: #666; font-weight: 500; display: block; margin-bottom: 3px; }
+.ph-edit-grid input, .ph-edit-grid select { margin-bottom: 0; padding: 6px 8px; font-size: 13px; }
+.ph-edit-btns { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+
 .rpt-section { min-height: 20px; padding: 2px 0; }
-.rpt-section-mid { 
-  border-top: 1px dashed #ddd; 
-  border-bottom: 1px dashed #ddd; 
-  min-height: 20px; 
-  padding: 2px 0; 
+.rpt-section-mid {
+  border-top: 1px dashed #ddd;
+  border-bottom: 1px dashed #ddd;
+  min-height: 20px;
+  padding: 2px 0;
   margin: 2px 0;
 }
 .rpt-section-eve { min-height: 20px; padding: 2px 0; }
@@ -218,18 +251,18 @@ select, input { width: 100%; padding: 9px 11px; border: 0.5px solid #ddd;
 <body>
   <!-- LANDING PAGE -->
 <div id="landing" style="
-  position:fixed; top:0; left:0; width:100%; height:100%; 
-  background:white; z-index:9999; display:flex; 
+  position:fixed; top:0; left:0; width:100%; height:100%;
+  background:white; z-index:9999; display:flex;
   align-items:center; justify-content:center;">
   <div style="max-width:380px; width:90%; padding:24px;">
-    
+
     <div style="text-align:center; margin-bottom:28px;">
       <div style="font-size:36px; margin-bottom:8px;">🏋️</div>
       <div style="font-size:22px; font-weight:700; color:#4a86e8;">Coach Portal</div>
       <div style="font-size:13px; color:#888; margin-top:4px;">What would you like to see?</div>
     </div>
 
-    <div style="font-size:12px; font-weight:600; color:#666; 
+    <div style="font-size:12px; font-weight:600; color:#666;
                 text-transform:uppercase; letter-spacing:0.05em; margin-bottom:10px;">
       Locations
     </div>
@@ -321,6 +354,7 @@ select, input { width: 100%; padding: 9px 11px; border: 0.5px solid #ddd;
   <div class="nav-title">🏋️ Coach Portal</div>
   <div class="nav-tabs">
     <button class="nav-tab active" onclick="showPage('schedule',this)">Schedule</button>
+    <button class="nav-tab" onclick="showPage('pthours',this)">PT & Hours</button>
     <button class="nav-tab" onclick="showPage('availability',this)">Availability</button>
     <button class="nav-tab" onclick="showPage('totals',this)">Totals</button>
     <button class="nav-tab" id="myWeekTab" onclick="showPage('myweek',this)">My Week</button>
@@ -363,6 +397,22 @@ select, input { width: 100%; padding: 9px 11px; border: 0.5px solid #ddd;
     <div class="li"><div class="ld" style="background:#FCEBEB;border:1px solid #F09595"></div>OPEN slot</div>
     <div class="li"><div class="ld" style="background:white;outline:1.5px solid #EF9F27;border-radius:3px"></div>Swap</div>
   </div>
+</div>
+
+<!-- PT & HOURS -->
+<div class="page" id="page-pthours">
+  <div class="toolbar">
+    <div class="week-nav">
+      <button class="btn" onclick="phChangeWeek(-1)">&#8592;</button>
+      <div class="week-title" id="phWeekTitle">PT & Hours</div>
+      <button class="btn" onclick="phChangeWeek(1)">&#8594;</button>
+    </div>
+    <select id="phCoach" onchange="phEditing = null; phRender()"
+            style="margin:0;padding:6px 10px;font-size:13px;width:160px;">
+      <option value="">All coaches</option>
+    </select>
+  </div>
+  <div id="phContainer"><div class="loading">Loading...</div></div>
 </div>
 
 <!-- AVAILABILITY -->
@@ -558,6 +608,57 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove("show"), 2500);
 }
 
+// Class-type key: lowercase letters/numbers only.
+// "On-Ramp", "OnRamp", "on ramp" all → "onramp"
+function normCT(ct) {
+  return (ct || "").toString().toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function esc(s) {
+  return (s === null || s === undefined ? "" : s.toString())
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function locInfo(loc) {
+  if (loc === "Guilderland") return { cls: "gd",  lbl: "GD"  };
+  if (loc === "Round Lake")  return { cls: "rl",  lbl: "RL"  };
+  if (loc === "Colonie")     return { cls: "ftp", lbl: "FTP" };
+  return { cls: "none", lbl: loc || "—" };
+}
+
+function fmtTimeDisp(hhmm) {
+  if (!hhmm) return "";
+  return new Date("1970-01-01T" + hhmm + ":00")
+    .toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit" });
+}
+
+// What the server checks before editing/deleting a row
+function rowExpected(r) {
+  return r ? { date: r.date, coach: r.coach, classType: r.classType } : null;
+}
+
+// Keep the browser copy in step after edits (keeps the original save time)
+function saveLocalCache() {
+  try {
+    var old = JSON.parse(localStorage.getItem("schedCache") || "{}");
+    localStorage.setItem("schedCache", JSON.stringify({
+      schedule:   schedData,
+      coaches:    schedCoaches,
+      classTypes: schedClassTypes,
+      savedAt:    old.savedAt || new Date().getTime()
+    }));
+  } catch(e) {}
+}
+
+function dupMessage(coach, date, existing, question) {
+  var d = new Date(date + "T12:00:00").toLocaleDateString("en-US",
+    { weekday:"short", month:"short", day:"numeric" });
+  return "⚠️ Possible duplicate\n\n" + coach + " already has " + existing.classType +
+    " on " + d + " (" + existing.hours + " hr, " + (existing.location || "no location") +
+    ", " + existing.time + ").\n\n" + question;
+}
+
 var adminInitialized = false;
 
 function showPage(id, btn) {
@@ -566,7 +667,15 @@ function showPage(id, btn) {
   document.getElementById("page-" + id).classList.add("active");
   if (btn) btn.classList.add("active");
   if (id === "totals" && !totalsLoaded) loadTotals();
-  if (id === "myweek") initMyWeek();
+  if (id === "myweek") {
+    mwWeekIdx = schedWeekIdx;
+    initMyWeek();
+  }
+  if (id === "pthours") {
+    phWeekIdx = schedWeekIdx;
+    phEditing = null;
+    initPtHours();
+  }
   if (id === "admin" && !adminInitialized) {
     adminInitialized = true;
     // Wait for data to be ready on mobile
@@ -719,7 +828,7 @@ function landingMyWeek() {
 // SCHEDULE
 // ════════════════════════════════════════════════
 var schedData = [], schedCoaches = [], schedWeeks = [], schedWeekIdx = 0;
-var gdOn = true, rlOn = true; 
+var gdOn = true, rlOn = true;
 var ftpOn = true;
 var ptOn = false;
 var DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
@@ -782,6 +891,10 @@ async function initSchedule() {
       // Re-init My Week in case it was open
       if (document.getElementById("page-myweek").classList.contains("active")) {
         initMyWeek();
+      }
+      // Re-render PT & Hours in case it was open (unless mid-edit)
+      if (document.getElementById("page-pthours").classList.contains("active") && !phEditing) {
+        phRender();
       }
     }
   } catch(e) {
@@ -859,13 +972,13 @@ function renderWeek() {
 
   var wStart  = fmtDate(monday);
   var wEnd    = fmtDate(sunday);
-  var hiddenTypes = ["cleaning", "programming", "member success"];
-  var ptTypes = ["personal training", "onramp", "gym rental", "social media"];
+  var hiddenKeys = ["cleaning", "programming", "membersuccess"];
+  var ptKeys     = ["personaltraining", "pt", "onramp", "gymrental", "socialmedia"];
   var wkData = schedData.filter(function(r) {
     if (r.date < wStart || r.date > wEnd) return false;
-    var ct = (r.classType || "").toLowerCase();
-    if (hiddenTypes.indexOf(ct) >= 0) return false;
-    if (!ptOn && ptTypes.indexOf(ct) >= 0) return false;
+    var ct = normCT(r.classType);
+    if (hiddenKeys.indexOf(ct) >= 0) return false;
+    if (!ptOn && ptKeys.indexOf(ct) >= 0) return false;
     return true;
   });
   var timeSet = {};
@@ -954,28 +1067,231 @@ function renderWeek() {
 }
 
 // ════════════════════════════════════════════════
+// PT & HOURS
+// All locations in one list. PT/On-Ramp/Gym Rental on top,
+// Other Hours (editable) below.
+// ════════════════════════════════════════════════
+var phWeekIdx = 0;
+var phEditing = null;   // rowIndex currently being edited
+var PH_PT_KEYS = ["personaltraining", "pt", "onramp", "gymrental"];
+var PH_OH_KEYS = ["cleaning", "programming", "socialmedia", "monthlymeeting", "membersuccess"];
+
+function initPtHours() {
+  if (!schedWeeks.length || !schedCoaches.length) {
+    document.getElementById("phContainer").innerHTML =
+      "<div class='loading'>Loading schedule...</div>";
+    setTimeout(initPtHours, 300);
+    return;
+  }
+  var sel = document.getElementById("phCoach");
+  if (sel.options.length <= 1) {
+    schedCoaches.forEach(function(n) {
+      var o = document.createElement("option");
+      o.value = o.textContent = n;
+      sel.appendChild(o);
+    });
+  }
+  phRender();
+}
+
+function phChangeWeek(dir) {
+  phWeekIdx = Math.max(0, Math.min(schedWeeks.length - 1, phWeekIdx + dir));
+  phEditing = null;
+  phRender();
+}
+
+function phRender() {
+  if (!schedWeeks.length) return;
+  phWeekIdx = Math.max(0, Math.min(schedWeeks.length - 1, phWeekIdx));
+  var monday = new Date(schedWeeks[phWeekIdx] + "T12:00:00");
+  var sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+  document.getElementById("phWeekTitle").textContent = "Week of " + fmtDisp(monday);
+
+  var wStart = fmtDate(monday), wEnd = fmtDate(sunday);
+  var coach  = document.getElementById("phCoach").value;
+  var wk = schedData.filter(function(r) {
+    return r.date >= wStart && r.date <= wEnd && (!coach || r.coach === coach);
+  });
+  var pt = wk.filter(function(r) { return PH_PT_KEYS.indexOf(normCT(r.classType)) >= 0; });
+  var oh = wk.filter(function(r) { return PH_OH_KEYS.indexOf(normCT(r.classType)) >= 0; });
+
+  var ptHrs = pt.reduce(function(s, r) { return s + (r.hours || 1); }, 0);
+  var ohHrs = oh.reduce(function(s, r) { return s + (r.hours || 1); }, 0);
+
+  var html = "";
+  html += phSection("PT / On-Ramp / Gym Rental",
+                    pt.length + " session" + (pt.length !== 1 ? "s" : "") + " · " + ptHrs + " hr",
+                    pt, monday, false);
+  html += phSection("Other Hours",
+                    ohHrs + " hr total",
+                    oh, monday, true);
+  document.getElementById("phContainer").innerHTML = html;
+}
+
+function phSection(title, sub, rows, monday, isOH) {
+  var h = "<div class='card'>";
+  h += "<div class='ph-sec-hdr'><div class='ph-sec-title'>" + title + "</div>" +
+       "<div class='ph-sec-sub'>" + sub + "</div></div>";
+  if (!rows.length) {
+    h += "<div class='ph-empty'>Nothing this week.</div></div>";
+    return h;
+  }
+  var today = fmtDate(new Date());
+  for (var i = 0; i < 7; i++) {
+    var d  = new Date(monday); d.setDate(monday.getDate() + i);
+    var ds = fmtDate(d);
+    var dayRows = rows.filter(function(r) { return r.date === ds; });
+    if (!dayRows.length) continue;
+    dayRows.sort(function(a, b) {
+      return (a.time || "").localeCompare(b.time || "") || a.coach.localeCompare(b.coach);
+    });
+    h += "<div class='ph-day'>";
+    h += "<div class='ph-day-hdr" + (ds === today ? " today" : "") + "'>" +
+         d.toLocaleDateString("en-US", { weekday:"long", month:"short", day:"numeric" }) +
+         (ds === today ? " · Today" : "") + "</div>";
+    dayRows.forEach(function(r) {
+      h += (phEditing === r.rowIndex) ? phEditForm(r) : phRow(r, isOH);
+    });
+    h += "</div>";
+  }
+  h += "</div>";
+  return h;
+}
+
+function phRow(r, isOH) {
+  var li = locInfo(r.location);
+  var cc = isOH ? "oh-chip" : getChipClass(r.classType, r.location);
+  var h = "<div class='ph-row'><div class='ph-main'>";
+  h += "<span class='ph-time'>" + esc(r.timeDisplay) + "</span>";
+  h += "<span class='ph-type " + cc + "'>" + esc(r.classType) + "</span>";
+  h += "<span class='ph-coach'>" + esc(r.coach) + "</span>";
+  if (isOH || (r.hours && r.hours !== 1)) {
+    h += "<span class='ph-hours'>" + r.hours + " hr</span>";
+  }
+  h += "<span class='head-loc " + li.cls + "' style='font-size:10px;padding:2px 6px'>" + esc(li.lbl) + "</span>";
+  if (r.notes) h += "<span class='ph-notes'>" + esc(r.notes) + "</span>";
+  h += "</div><div class='sub-btns'>";
+  h += "<button class='btn-edit' onclick='phEdit(" + r.rowIndex + ")'>Edit</button>";
+  h += "<button class='btn-del' onclick='phDelete(" + r.rowIndex + ")'>Delete</button>";
+  h += "</div></div>";
+  return h;
+}
+
+function phEditForm(r) {
+  function opts(list, current) {
+    var arr = list.slice();
+    if (current && arr.indexOf(current) < 0) arr.unshift(current);
+    return arr.map(function(v) {
+      return "<option value='" + esc(v) + "'" + (v === current ? " selected" : "") + ">" + esc(v) + "</option>";
+    }).join("");
+  }
+  var h = "<div class='ph-edit'><div class='ph-edit-grid'>";
+  h += "<div><label>Date</label><input type='date' id='ph-e-date' value='" + esc(r.date) + "'></div>";
+  h += "<div><label>Time</label><input type='time' id='ph-e-time' value='" + esc(r.time) + "'></div>";
+  h += "<div><label>Location</label><select id='ph-e-loc'>" + opts(LOCS, r.location) + "</select></div>";
+  h += "<div><label>Type</label><select id='ph-e-type'>" + opts(schedClassTypes, r.classType) + "</select></div>";
+  h += "<div><label>Coach</label><select id='ph-e-coach'>" + opts(schedCoaches, r.coach) + "</select></div>";
+  h += "<div><label>Hours</label><input type='number' id='ph-e-hours' min='0.25' step='0.25' value='" + (r.hours || 1) + "'></div>";
+  h += "<div style='grid-column:1/-1'><label>Notes</label><input type='text' id='ph-e-notes' value='" + esc(r.notes || "") + "'></div>";
+  h += "</div><div class='ph-edit-btns'>";
+  h += "<button class='btn' onclick='phCancel()'>Cancel</button>";
+  h += "<button class='btn btn-primary' id='ph-e-save' onclick='phSave(" + r.rowIndex + ")'>Save</button>";
+  h += "</div></div>";
+  return h;
+}
+
+function phEdit(rowIndex) { phEditing = rowIndex; phRender(); }
+function phCancel()       { phEditing = null;     phRender(); }
+
+async function phSave(rowIndex, force) {
+  var row = schedData.find(function(r) { return r.rowIndex === rowIndex; });
+  if (!row) { alert("Couldn't find that entry. Refresh the page and try again."); return; }
+
+  var payload = {
+    date:      document.getElementById("ph-e-date").value,
+    time:      document.getElementById("ph-e-time").value,
+    location:  document.getElementById("ph-e-loc").value,
+    classType: document.getElementById("ph-e-type").value,
+    coach:     document.getElementById("ph-e-coach").value,
+    hours:     parseFloat(document.getElementById("ph-e-hours").value) || 1,
+    notes:     document.getElementById("ph-e-notes").value.trim(),
+    force:     !!force
+  };
+  if (!payload.date || !payload.time || !payload.location || !payload.classType || !payload.coach) {
+    alert("Please fill in date, time, location, type and coach.");
+    return;
+  }
+
+  var btn = document.getElementById("ph-e-save");
+  btn.disabled = true; btn.textContent = "Saving...";
+  try {
+    var res = await apiPost({ action: "updateEntry", rowIndex: rowIndex,
+                              expected: rowExpected(row), payload: payload });
+    if (res.duplicate) {
+      btn.disabled = false; btn.textContent = "Save";
+      if (confirm(dupMessage(payload.coach, payload.date, res.existing, "Save anyway?"))) {
+        return phSave(rowIndex, true);
+      }
+      return;
+    }
+    if (!res.success) {
+      alert(res.error || "Error saving");
+      btn.disabled = false; btn.textContent = "Save";
+      return;
+    }
+    row.date        = payload.date;
+    row.day         = new Date(payload.date + "T12:00:00").toLocaleDateString("en-US", { weekday:"long" });
+    row.time        = payload.time;
+    row.timeDisplay = fmtTimeDisp(payload.time);
+    row.location    = payload.location;
+    row.classType   = payload.classType;
+    row.coach       = payload.coach;
+    row.hours       = payload.hours;
+    row.notes       = payload.notes;
+    phEditing = null;
+    saveLocalCache();
+    showToast("Saved");
+    phRender();
+    renderWeek();
+  } catch(e) {
+    alert("Error saving: " + e.message);
+    btn.disabled = false; btn.textContent = "Save";
+  }
+}
+
+async function phDelete(rowIndex) {
+  var row = schedData.find(function(r) { return r.rowIndex === rowIndex; });
+  if (!row) return;
+  var d = new Date(row.date + "T12:00:00").toLocaleDateString("en-US",
+    { weekday:"short", month:"short", day:"numeric" });
+  if (!confirm("Delete " + row.classType + " for " + row.coach + " on " + d +
+               " (" + row.hours + " hr)?")) return;
+  try {
+    var res = await apiPost({ action: "deleteClass", rowIndex: rowIndex, expected: rowExpected(row) });
+    if (!res.success) { alert(res.error || "Error deleting"); return; }
+    schedData = schedData.filter(function(r) { return r.rowIndex !== rowIndex; });
+    schedData.forEach(function(r) { if (r.rowIndex > rowIndex) r.rowIndex--; });
+    phEditing = null;
+    saveLocalCache();
+    showToast("Deleted");
+    phRender();
+    renderWeek();
+  } catch(e) {
+    alert("Error deleting: " + e.message);
+  }
+}
+
+// ════════════════════════════════════════════════
 // MY WEEK
 // ════════════════════════════════════════════════
 function initMyWeek() {
-  if (!schedCoaches || !schedCoaches.length || !schedWeeks.length) {
+  if (!schedCoaches || !schedCoaches.length) {
     setTimeout(initMyWeek, 300);
     return;
   }
   initMyWeekDropdown();
-  mwWeekIdx = mwCurrentWeekIdx();
+  mwWeekIdx = schedWeekIdx;
   mwRender();
-}
-
-function mwCurrentWeekIdx() {
-  var today = new Date();
-  var day   = today.getDay();
-  var mon   = new Date(today);
-  mon.setDate(today.getDate() + (day === 0 ? -6 : 1 - day));
-  var mk  = fmtDate(mon);
-  var idx = schedWeeks.indexOf(mk);
-  if (idx >= 0) return idx;
-  idx = schedWeeks.findIndex(function(w) { return w > mk; });
-  return idx >= 0 ? idx : Math.max(0, schedWeeks.length - 1);
 }
 
 function mwChangeWeek(dir) {
@@ -1035,10 +1351,9 @@ function mwRender() {
   });
 
   // Filter out hidden types
-  var hiddenTypes = ["cleaning","programming","social media","member success"];
+  var hiddenKeys = ["cleaning","programming","socialmedia","membersuccess"];
   wkData = wkData.filter(function(r) {
-    var ct = (r.classType || "").toLowerCase();
-    return hiddenTypes.indexOf(ct) < 0;
+    return hiddenKeys.indexOf(normCT(r.classType)) < 0;
   });
 
   if (!wkData.length) {
@@ -1114,9 +1429,16 @@ function mwRender() {
 async function doUpdateCoach(rowIndex, newCoach, sel) {
   if (!newCoach) return;
   try {
-    await apiPost({ action: "updateCoach", rowIndex: rowIndex, coach: newCoach });
     var row = schedData.find(function(r) { return r.rowIndex === rowIndex; });
+    var res = await apiPost({ action: "updateCoach", rowIndex: rowIndex, coach: newCoach,
+                              expected: rowExpected(row) });
+    if (!res.success) {
+      alert(res.error || "Error saving");
+      sel.value = "";
+      return;
+    }
     if (row) { row.coach = newCoach; row.isSwap = newCoach !== "OPEN"; }
+    saveLocalCache();
     showToast("Updated to " + (newCoach === "OPEN" ? "OPEN" : newCoach));
     renderWeek();
   } catch(e) {
@@ -1167,9 +1489,13 @@ async function handleSlotAction(rowIndex, value, sel) {
       sel.value = ""; return;
     }
     try {
-      await apiPost({ action: "deleteClass", rowIndex: rowIndex });
+      var delRow = schedData.find(function(r) { return r.rowIndex === rowIndex; });
+      var res = await apiPost({ action: "deleteClass", rowIndex: rowIndex,
+                                expected: rowExpected(delRow) });
+      if (!res.success) { alert(res.error || "Error deleting"); sel.value = ""; return; }
       schedData = schedData.filter(function(r) { return r.rowIndex !== rowIndex; });
       schedData.forEach(function(r) { if (r.rowIndex > rowIndex) r.rowIndex--; });
+      saveLocalCache();
       showToast("Class deleted");
       renderWeek();
     } catch(e) { showToast("Error deleting"); sel.value = ""; }
@@ -1180,13 +1506,14 @@ async function handleSlotAction(rowIndex, value, sel) {
 
 function getChipClass(ct, loc) {
   var c = (ct || "").toLowerCase();
+  var k = normCT(ct);
   if (c.indexOf("weightlifting") >= 0 || c === "wl") return "wl-chip";
   if (c.indexOf("vitafit") >= 0 || c === "vf")       return "vf-chip";
   if (c.indexOf("open gym") >= 0)                    return "og-chip";
   if (c.indexOf("hyrox") >= 0)                     return "sp-chip";
-  if (c === "onramp")             return "or-chip";
-  if (c === "personal training")  return "pt-chip";
-  if (c === "gym rental")  return "pt-chip";
+  if (k === "onramp")                            return "or-chip";
+  if (k === "personaltraining" || k === "pt")    return "pt-chip";
+  if (k === "gymrental")                         return "pt-chip";
   return loc === "Guilderland" ? "gd-chip" : loc === "Round Lake" ? "rl-chip" : "ftp-chip";
 }
 
@@ -1258,20 +1585,20 @@ function avRenderCal() {
 }
 function getCoachDefaultAvailability(coach, dateStr) {
   if (!schedAvailability || !schedAvailability.header || !schedAvailability.header.length) return null;
-  
+
   var d       = new Date(dateStr + "T12:00:00");
   var days    = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   var dayAbbr = days[d.getDay()];
-  
+
   var amBlocks = ["Early AM", "Late AM"];
   var pmBlocks = ["Evening", "Late Evening", "Midday"];
-  
+
   var hasAM = false, hasPM = false;
-  
+
   // Check each location row for this coach
   schedAvailability.rows.forEach(function(row) {
     if ((row[0] || "").trim().toLowerCase() !== coach.toLowerCase()) return;
-    
+
     amBlocks.forEach(function(block) {
       var colName = dayAbbr + " " + block;
       var colIdx  = schedAvailability.header.indexOf(colName);
@@ -1279,7 +1606,7 @@ function getCoachDefaultAvailability(coach, dateStr) {
       var val = (row[colIdx] || "").toString().trim().toUpperCase();
       if (val === "YES" || val === "TRUE" || val === "Y") hasAM = true;
     });
-    
+
     pmBlocks.forEach(function(block) {
       var colName = dayAbbr + " " + block;
       var colIdx  = schedAvailability.header.indexOf(colName);
@@ -1288,7 +1615,7 @@ function getCoachDefaultAvailability(coach, dateStr) {
       if (val === "YES" || val === "TRUE" || val === "Y") hasPM = true;
     });
   });
-  
+
   if (hasAM && hasPM)  return "default-available";
   if (hasAM)           return "default-available_am";
   if (hasPM)           return "default-available_pm";
@@ -1301,7 +1628,7 @@ function avMakeDayEl(date, other) {
   if (other) el.classList.add("other");
   var today = new Date(); today.setHours(0,0,0,0);
   if (date.getTime() === today.getTime()) el.classList.add("today-d");
-  
+
   var sub = avGetSub(date);
   if (sub) {
     // Specific blackout submission — show solid color
@@ -1311,7 +1638,7 @@ function avMakeDayEl(date, other) {
     var defaultClass = getCoachDefaultAvailability(avCoach, fmtDate(date));
     if (defaultClass) el.classList.add(defaultClass);
   }
-  
+
   avApplyRange(el, date);
 
   el.addEventListener("mousedown", function(e) {
@@ -1434,16 +1761,7 @@ function avRenderSubs() {
     "available_pm": "🌆 PM only",
     "available": "✅ All day"
   };
-  var now        = new Date();
-  var monthStart = fmtDate(new Date(now.getFullYear(), now.getMonth(), 1));
-  var shown = avSubs.filter(function(s) {
-    return (s.endDate || s.startDate) >= monthStart;
-  });
-  if (!shown.length) {
-    list.innerHTML = "<div style='color:#888;font-size:13px'>No submissions for this month or later.</div>";
-    return;
-  }
-  list.innerHTML = shown.sort(function(a,b) {
+  list.innerHTML = avSubs.slice().sort(function(a,b) {
     return a.startDate.localeCompare(b.startDate);
   }).map(function(s) {
     var norm  = avNorm(s.type, s.startTime, s.endTime);
@@ -1583,7 +1901,7 @@ function renderReport() {
   var coaches = coach === "__all__" ? schedCoaches : [coach];
   var html = "";
   coaches.forEach(function(c) { html += buildCoachReport(c, year, month); });
-  document.getElementById("rptContainer").innerHTML = 
+  document.getElementById("rptContainer").innerHTML =
     html || "<div class='loading'>No data for this period.</div>";
 }
 
@@ -1812,7 +2130,7 @@ function initAdmin() {
   schedClassTypes.forEach(function(t) {
     var o = document.createElement("option"); o.value = o.textContent = t; ctSel.appendChild(o);
   });
-  
+
 
   // Default date to today
   var today = new Date();
@@ -1822,7 +2140,7 @@ function initAdmin() {
   document.getElementById("adDate").value = yyyy + "-" + mm + "-" + dd;
 }
 
-async function submitAddClass() {
+async function submitAddClass(force) {
   var date      = document.getElementById("adDate").value;
   var time      = document.getElementById("adTime").value;
   var location  = document.getElementById("adLocation").value;
@@ -1847,8 +2165,19 @@ async function submitAddClass() {
   try {
     var res = await apiPost({
       action:  "addClass",
-      payload: { date, time, location, classType, coach, notes, hours }
+      payload: { date, time, location, classType, coach, notes, hours, force: !!force }
     });
+
+    if (res.duplicate) {
+      btn.disabled    = false;
+      btn.textContent = "Add to Schedule";
+      if (confirm(dupMessage(coach, date, res.existing, "Add it anyway?"))) {
+        return submitAddClass(true);
+      }
+      msgEl.textContent = "Not added. That entry already exists.";
+      msgEl.className   = "msg error";
+      return;
+    }
 
     if (res.success) {
       msgEl.textContent = "✅ Class added successfully!";
@@ -1857,19 +2186,20 @@ async function submitAddClass() {
       adRecentClasses.unshift({ date, time, location, classType, coach });
       adRenderRecent();
 
-      var timeDisp = new Date("1970-01-01T" + time + ":00")
-        .toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit" });
       schedData.push({
-        rowIndex:    999999,
+        rowIndex:    res.rowIndex || 999999,
         date:        date,
         day:         new Date(date+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"}),
         time:        time,
-        timeDisplay: timeDisp,
+        timeDisplay: fmtTimeDisp(time),
         location:    location,
         classType:   classType,
         coach:       coach,
-        isSwap:      false
+        isSwap:      false,
+        notes:       notes,
+        hours:       hours
       });
+      saveLocalCache();
 
       document.getElementById("adTime").value      = "";
       document.getElementById("adLocation").value  = "";
