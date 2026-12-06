@@ -3,6 +3,7 @@
  index.html — Aevitas Coach Portal
  Updated 1Dec2026: PT & Hours tab, duplicate warning on add/edit,
  On-Ramp spelling fix, safe edit/delete, My Week tab init fix
+ Updated 3Dec2026: PT & Hours tab shows a full month (month + coach dropdowns)
 -->
 <html lang="en">
 <head>
@@ -402,15 +403,14 @@ select, input { width: 100%; padding: 9px 11px; border: 0.5px solid #ddd;
 <!-- PT & HOURS -->
 <div class="page" id="page-pthours">
   <div class="toolbar">
-    <div class="week-nav">
-      <button class="btn" onclick="phChangeWeek(-1)">&#8592;</button>
-      <div class="week-title" id="phWeekTitle">PT & Hours</div>
-      <button class="btn" onclick="phChangeWeek(1)">&#8594;</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <select id="phMonth" onchange="phEditing = null; phRender()"
+              style="margin:0;padding:6px 10px;font-size:13px;width:170px;"></select>
+      <select id="phCoach" onchange="phEditing = null; phRender()"
+              style="margin:0;padding:6px 10px;font-size:13px;width:160px;">
+        <option value="">All coaches</option>
+      </select>
     </div>
-    <select id="phCoach" onchange="phEditing = null; phRender()"
-            style="margin:0;padding:6px 10px;font-size:13px;width:160px;">
-      <option value="">All coaches</option>
-    </select>
   </div>
   <div id="phContainer"><div class="loading">Loading...</div></div>
 </div>
@@ -672,7 +672,6 @@ function showPage(id, btn) {
     initMyWeek();
   }
   if (id === "pthours") {
-    phWeekIdx = schedWeekIdx;
     phEditing = null;
     initPtHours();
   }
@@ -894,6 +893,7 @@ async function initSchedule() {
       }
       // Re-render PT & Hours in case it was open (unless mid-edit)
       if (document.getElementById("page-pthours").classList.contains("active") && !phEditing) {
+        phFillMonths();
         phRender();
       }
     }
@@ -1068,16 +1068,15 @@ function renderWeek() {
 
 // ════════════════════════════════════════════════
 // PT & HOURS
-// All locations in one list. PT/On-Ramp/Gym Rental on top,
-// Other Hours (editable) below.
+// One month at a time, all locations in one list.
+// PT/On-Ramp/Gym Rental on top, Other Hours below. Every entry editable.
 // ════════════════════════════════════════════════
-var phWeekIdx = 0;
 var phEditing = null;   // rowIndex currently being edited
 var PH_PT_KEYS = ["personaltraining", "pt", "onramp", "gymrental"];
 var PH_OH_KEYS = ["cleaning", "programming", "socialmedia", "monthlymeeting", "membersuccess"];
 
 function initPtHours() {
-  if (!schedWeeks.length || !schedCoaches.length) {
+  if (!schedData.length || !schedCoaches.length) {
     document.getElementById("phContainer").innerHTML =
       "<div class='loading'>Loading schedule...</div>";
     setTimeout(initPtHours, 300);
@@ -1091,29 +1090,42 @@ function initPtHours() {
       sel.appendChild(o);
     });
   }
+  phFillMonths();
   phRender();
 }
 
-function phChangeWeek(dir) {
-  phWeekIdx = Math.max(0, Math.min(schedWeeks.length - 1, phWeekIdx + dir));
-  phEditing = null;
-  phRender();
+// Month dropdown built from the loaded schedule; keeps the current pick
+function phFillMonths() {
+  var mSel = document.getElementById("phMonth");
+  var keep = mSel.value;
+  var monthSet = {};
+  schedData.forEach(function(r) {
+    var mk = r.date.slice(0, 7);
+    if (!monthSet[mk]) {
+      monthSet[mk] = new Date(r.date + "T12:00:00")
+        .toLocaleDateString("en-US", { month:"long", year:"numeric" });
+    }
+  });
+  var months = Object.keys(monthSet).sort();
+  mSel.innerHTML = months.map(function(mk) {
+    return "<option value='" + mk + "'>" + monthSet[mk] + "</option>";
+  }).join("");
+  var now = new Date();
+  var cur = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  if (keep && monthSet[keep])  mSel.value = keep;
+  else if (monthSet[cur])      mSel.value = cur;
+  else if (months.length)      mSel.value = months[months.length - 1];
 }
 
 function phRender() {
-  if (!schedWeeks.length) return;
-  phWeekIdx = Math.max(0, Math.min(schedWeeks.length - 1, phWeekIdx));
-  var monday = new Date(schedWeeks[phWeekIdx] + "T12:00:00");
-  var sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
-  document.getElementById("phWeekTitle").textContent = "Week of " + fmtDisp(monday);
-
-  var wStart = fmtDate(monday), wEnd = fmtDate(sunday);
-  var coach  = document.getElementById("phCoach").value;
-  var wk = schedData.filter(function(r) {
-    return r.date >= wStart && r.date <= wEnd && (!coach || r.coach === coach);
+  var monthKey = document.getElementById("phMonth").value;
+  if (!monthKey) return;
+  var coach = document.getElementById("phCoach").value;
+  var mo = schedData.filter(function(r) {
+    return r.date.slice(0, 7) === monthKey && (!coach || r.coach === coach);
   });
-  var pt = wk.filter(function(r) { return PH_PT_KEYS.indexOf(normCT(r.classType)) >= 0; });
-  var oh = wk.filter(function(r) { return PH_OH_KEYS.indexOf(normCT(r.classType)) >= 0; });
+  var pt = mo.filter(function(r) { return PH_PT_KEYS.indexOf(normCT(r.classType)) >= 0; });
+  var oh = mo.filter(function(r) { return PH_OH_KEYS.indexOf(normCT(r.classType)) >= 0; });
 
   var ptHrs = pt.reduce(function(s, r) { return s + (r.hours || 1); }, 0);
   var ohHrs = oh.reduce(function(s, r) { return s + (r.hours || 1); }, 0);
@@ -1121,24 +1133,40 @@ function phRender() {
   var html = "";
   html += phSection("PT / On-Ramp / Gym Rental",
                     pt.length + " session" + (pt.length !== 1 ? "s" : "") + " · " + ptHrs + " hr",
-                    pt, monday, false);
+                    pt, monthKey, false, !coach);
   html += phSection("Other Hours",
-                    ohHrs + " hr total",
-                    oh, monday, true);
+                    oh.length + " entr" + (oh.length !== 1 ? "ies" : "y") + " · " + ohHrs + " hr",
+                    oh, monthKey, true, !coach);
   document.getElementById("phContainer").innerHTML = html;
 }
 
-function phSection(title, sub, rows, monday, isOH) {
+// Per-coach hour totals, shown when "All coaches" is selected
+function phCoachChips(rows) {
+  var by = {};
+  rows.forEach(function(r) { by[r.coach] = (by[r.coach] || 0) + (r.hours || 1); });
+  var names = Object.keys(by).sort();
+  if (!names.length) return "";
+  return "<div class='rpt-totals-grid' style='margin-bottom:8px'>" +
+    names.map(function(n) {
+      return "<div class='rpt-total-chip'>" + esc(n) + ": <span>" + by[n] + " hr</span></div>";
+    }).join("") + "</div>";
+}
+
+function phSection(title, sub, rows, monthKey, isOH, showChips) {
   var h = "<div class='card'>";
   h += "<div class='ph-sec-hdr'><div class='ph-sec-title'>" + title + "</div>" +
        "<div class='ph-sec-sub'>" + sub + "</div></div>";
   if (!rows.length) {
-    h += "<div class='ph-empty'>Nothing this week.</div></div>";
+    h += "<div class='ph-empty'>Nothing this month.</div></div>";
     return h;
   }
+  if (showChips) h += phCoachChips(rows);
+  var parts = monthKey.split("-");
+  var year = parseInt(parts[0]), month = parseInt(parts[1]) - 1;
+  var lastDay = new Date(year, month + 1, 0).getDate();
   var today = fmtDate(new Date());
-  for (var i = 0; i < 7; i++) {
-    var d  = new Date(monday); d.setDate(monday.getDate() + i);
+  for (var dn = 1; dn <= lastDay; dn++) {
+    var d  = new Date(year, month, dn, 12);
     var ds = fmtDate(d);
     var dayRows = rows.filter(function(r) { return r.date === ds; });
     if (!dayRows.length) continue;
