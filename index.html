@@ -4,6 +4,7 @@
  Updated 1Dec2026: PT & Hours tab, duplicate warning on add/edit,
  On-Ramp spelling fix, safe edit/delete, My Week tab init fix
  Updated 3Dec2026: PT & Hours tab shows a full month (month + coach dropdowns)
+ Updated 10Dec2026: reassign + PT edit warn on blackouts AND general availability
 -->
 <html lang="en">
 <head>
@@ -1250,6 +1251,16 @@ async function phSave(rowIndex, force) {
     return;
   }
 
+  // Availability check on PT / On-Ramp / Gym Rental when coach, date or time
+  // changed. Skipped for Other Hours (their times are placeholders).
+  // Skipped on the duplicate "Save anyway" re-run (already confirmed).
+  var changed = payload.coach !== row.coach || payload.date !== row.date ||
+                payload.time !== row.time;
+  if (!force && changed && PH_PT_KEYS.indexOf(normCT(payload.classType)) >= 0 &&
+      !confirmAvailability(payload.coach, payload.date, payload.time, payload.location)) {
+    return;
+  }
+
   var btn = document.getElementById("ph-e-save");
   btn.disabled = true; btn.textContent = "Saving...";
   try {
@@ -1475,40 +1486,94 @@ async function doUpdateCoach(rowIndex, newCoach, sel) {
   }
 }
 
+// ── Availability checks (used by reassign dropdown + PT & Hours edit) ──
+// Same time blocks the schedule generator uses
+function timeBlockFor(hhmm) {
+  var p = (hhmm || "").split(":");
+  var t = parseInt(p[0]) * 100 + parseInt(p[1] || 0);
+  if (t >= 530  && t < 800)  return "Early AM";
+  if (t >= 800  && t < 1200) return "Late AM";
+  if (t >= 1200 && t < 1600) return "Midday";
+  if (t >= 1600 && t < 1900) return "Evening";
+  if (t >= 1900 && t <= 2200) return "Late Evening";
+  return "";
+}
+
+// Date-specific blackout from the Blackouts sheet (Availability tab submissions)
+function hasBlackout(coach, date, hhmm) {
+  if (!coach || !schedBlackouts || !schedBlackouts.length) return false;
+  var parts  = (hhmm || "0:0").split(":");
+  var classT = parseInt(parts[0]) * 100 + parseInt(parts[1] || 0);
+  return schedBlackouts.some(function(b) {
+    if (b.coach.toLowerCase() !== coach.toLowerCase()) return false;
+    if (date < b.startDate || date > b.endDate) return false;
+    var bt = b.type;
+    if (bt === "full day") return true;
+    if (bt === "available full day") return false;
+    var ws = b.startTime, we = b.endTime;
+    if (bt === "available only during time window" ||
+        bt === "available during time window") {
+      if (!ws && !we) return false;
+      return classT < ws || classT >= we;
+    }
+    if (bt === "unavailable during time window") {
+      return classT >= ws && classT < we;
+    }
+    return false;
+  });
+}
+
+// General weekly availability from the Coach Availability sheet.
+// Returns false only when we have the coach's row(s) and the slot's
+// day + time block isn't marked YES. Unknown = no warning.
+function isGenerallyUnavailable(coach, date, hhmm, location) {
+  if (!coach || !schedAvailability || !schedAvailability.header ||
+      !schedAvailability.header.length) return false;
+  var block = timeBlockFor(hhmm);
+  if (!block) return false;
+  var dayAbbr = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(date + "T12:00:00").getDay()];
+  var colIdx  = schedAvailability.header.indexOf(dayAbbr + " " + block);
+  if (colIdx === -1) return false;
+  var rows = schedAvailability.rows.filter(function(r) {
+    return (r[0] || "").trim().toLowerCase() === coach.toLowerCase();
+  });
+  if (!rows.length) return false;
+  var sameLoc = rows.filter(function(r) { return (r[1] || "").trim() === location; });
+  if (sameLoc.length) rows = sameLoc;
+  return !rows.some(function(r) {
+    var v = (r[colIdx] || "").toString().trim().toUpperCase();
+    return v === "YES" || v === "TRUE" || v === "Y";
+  });
+}
+
+// One confirm dialog listing every issue. Returns true to go ahead.
+function confirmAvailability(coach, date, hhmm, location) {
+  if (!coach || coach === "OPEN") return true;
+  var issues = [];
+  var dLbl = new Date(date + "T12:00:00").toLocaleDateString("en-US",
+    { weekday:"short", month:"short", day:"numeric" });
+  if (hasBlackout(coach, date, hhmm)) {
+    issues.push("• Blackout: " + coach + " marked this date/time unavailable (" + dLbl + ").");
+  }
+  if (isGenerallyUnavailable(coach, date, hhmm, location)) {
+    var dayName = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday:"long" });
+    issues.push("• General availability: " + coach + " isn't normally available " +
+                dayName + " " + timeBlockFor(hhmm) + ".");
+  }
+  if (!issues.length) return true;
+  return confirm("⚠️ Availability conflict\n\n" + issues.join("\n") +
+                 "\n\nDo you still want to assign them?");
+}
+
 async function handleSlotAction(rowIndex, value, sel) {
   if (!value) return;
 
-  // Check for blackout warning
+  // Check blackouts + general availability
   if (value !== "__delete__" && value !== "OPEN") {
     var slot = schedData.find(function(r) { return r.rowIndex === rowIndex; });
-    if (slot && schedBlackouts && schedBlackouts.length) {
-      var parts  = slot.time.split(":");
-      var classT = parseInt(parts[0]) * 100 + parseInt(parts[1]);
-      var blocked = schedBlackouts.some(function(b) {
-        if (b.coach.toLowerCase() !== value.toLowerCase()) return false;
-        if (slot.date < b.startDate || slot.date > b.endDate) return false;
-        var bt = b.type;
-        if (bt === "full day") return true;
-        if (bt === "available full day") return false;
-        var ws = b.startTime, we = b.endTime;
-        if (bt === "available only during time window" ||
-            bt === "available during time window") {
-          if (!ws && !we) return false;
-          return classT < ws || classT >= we;
-        }
-        if (bt === "unavailable during time window") {
-          return classT >= ws && classT < we;
-        }
-        return false;
-      });
-      if (blocked) {
-        var proceed = confirm("⚠️ " + value + " has a blackout during this time slot.\n\n" +
-          "Do you still want to assign them?");
-        if (!proceed) {
-          sel.value = "";
-          return;
-        }
-      }
+    if (slot && !confirmAvailability(value, slot.date, slot.time, slot.location)) {
+      sel.value = "";
+      return;
     }
   }
 
