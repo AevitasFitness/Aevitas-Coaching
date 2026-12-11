@@ -1257,6 +1257,8 @@ async function phSave(rowIndex, force) {
   var changed = payload.coach !== row.coach || payload.date !== row.date ||
                 payload.time !== row.time;
   if (!force && changed && PH_PT_KEYS.indexOf(normCT(payload.classType)) >= 0 &&
+      !schedAvailability.header.length) await initAvailabilityData();
+  if (!force && changed && PH_PT_KEYS.indexOf(normCT(payload.classType)) >= 0 &&
       !confirmAvailability(payload.coach, payload.date, payload.time, payload.location)) {
     return;
   }
@@ -1491,12 +1493,12 @@ async function doUpdateCoach(rowIndex, newCoach, sel) {
 function timeBlockFor(hhmm) {
   var p = (hhmm || "").split(":");
   var t = parseInt(p[0]) * 100 + parseInt(p[1] || 0);
-  if (t >= 530  && t < 800)  return "Early AM";
-  if (t >= 800  && t < 1200) return "Late AM";
-  if (t >= 1200 && t < 1600) return "Midday";
-  if (t >= 1600 && t < 1900) return "Evening";
-  if (t >= 1900 && t <= 2200) return "Late Evening";
-  return "";
+  if (isNaN(t)) return "";
+  if (t < 800)  return "Early AM";      // includes 5:00 AM and earlier
+  if (t < 1200) return "Late AM";
+  if (t < 1600) return "Midday";
+  if (t < 1900) return "Evening";
+  return "Late Evening";                // 7:00 PM and later
 }
 
 // Date-specific blackout from the Blackouts sheet (Availability tab submissions)
@@ -1553,16 +1555,16 @@ function confirmAvailability(coach, date, hhmm, location) {
   var dLbl = new Date(date + "T12:00:00").toLocaleDateString("en-US",
     { weekday:"short", month:"short", day:"numeric" });
   if (hasBlackout(coach, date, hhmm)) {
-    issues.push("• Blackout: " + coach + " marked this date/time unavailable (" + dLbl + ").");
+    issues.push("• " + coach + " has a blackout for this date/time (" + dLbl + ").");
   }
   if (isGenerallyUnavailable(coach, date, hhmm, location)) {
     var dayName = new Date(date + "T12:00:00").toLocaleDateString("en-US", { weekday:"long" });
-    issues.push("• General availability: " + coach + " isn't normally available " +
-                dayName + " " + timeBlockFor(hhmm) + ".");
+    issues.push("• " + coach + " is not generally available during this time slot (" +
+                dayName + " " + timeBlockFor(hhmm) + ").");
   }
   if (!issues.length) return true;
-  return confirm("⚠️ Availability conflict\n\n" + issues.join("\n") +
-                 "\n\nDo you still want to assign them?");
+  return confirm("⚠️ Availability warning\n\n" + issues.join("\n") +
+                 "\n\nDo you wish to continue?");
 }
 
 async function handleSlotAction(rowIndex, value, sel) {
@@ -1571,6 +1573,8 @@ async function handleSlotAction(rowIndex, value, sel) {
   // Check blackouts + general availability
   if (value !== "__delete__" && value !== "OPEN") {
     var slot = schedData.find(function(r) { return r.rowIndex === rowIndex; });
+        // Availability data loads in the background; make sure it's here first
+    if (!schedAvailability.header.length) await initAvailabilityData();
     if (slot && !confirmAvailability(value, slot.date, slot.time, slot.location)) {
       sel.value = "";
       return;
